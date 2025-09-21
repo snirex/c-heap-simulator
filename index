@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>סימולציית Heap עם הודעות</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 20px;
+  }
+  h2 { text-align: center; }
+  .heap {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 320px;
+    border: 2px solid #333;
+    padding: 5px;
+    justify-content: center;
+  }
+  .block {
+    width: 22%;
+    min-width: 40px;
+    aspect-ratio: 1;
+    margin: 2px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 14px;
+    color: white;
+    border-radius: 5px;
+    transition: background 0.3s, transform 0.3s;
+  }
+  .free { background: #aaa; }
+  .used { background: #4CAF50; transform: scale(1.1); }
+  .leak { background: #f44336; transform: scale(1.1); }
+  button {
+    margin: 10px;
+    padding: 12px 20px;
+    font-size: 16px;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+  }
+  button#mallocFree { background: #4CAF50; color: white; }
+  button#mallocLeak { background: #f44336; color: white; }
+
+  /* הודעות בגוף הדף */
+  .message {
+    margin-top: 15px;
+    padding: 10px 15px;
+    border-radius: 5px;
+    max-width: 320px;
+    width: 90%;
+    font-size: 14px;
+    color: white;
+    animation: fade 3s forwards;
+  }
+  .error { background-color: #f44336; }
+  .info { background-color: #2196F3; }
+  .success { background-color: #4CAF50; }
+
+  @keyframes fade {
+    0% { opacity: 1; }
+    70% { opacity: 1; }
+    100% { opacity: 0; display: none; }
+  }
+</style>
+</head>
+<body>
+
+<h2>סימולציית Heap עם הודעות</h2>
+
+<div class="heap" id="heap"></div>
+
+<div>
+  <button id="mallocFree">malloc + free</button>
+  <button id="mallocLeak">malloc בלי free (leak)</button>
+</div>
+
+<div id="messages"></div>
+
+<script>
+const heap = document.getElementById('heap');
+const messageContainer = document.getElementById('messages');
+const blocks = [];
+const HEAP_SIZE = 12;
+let counter = 1;
+
+// יצירת heap
+for (let i = 0; i < HEAP_SIZE; i++) {
+  const block = document.createElement('div');
+  block.className = 'block free';
+  block.textContent = '';
+  heap.appendChild(block);
+  blocks.push({el: block, timer: null});
+}
+
+// פונקציה להוספת הודעה בגוף הדף
+function showMessage(text, type='info') {
+  const msg = document.createElement('div');
+  msg.className = `message ${type}`;
+  msg.textContent = text;
+  messageContainer.appendChild(msg);
+  setTimeout(() => { messageContainer.removeChild(msg); }, 3000);
+}
+
+function mallocBlock(useFree) {
+  const freeBlockObj = blocks.find(b => b.el.classList.contains('free'));
+  if (!freeBlockObj) { 
+    showMessage("אין זיכרון פנוי! (Memory Full)", "error"); 
+    return; 
+  }
+
+  const blockEl = freeBlockObj.el;
+  blockEl.classList.remove('free');
+  blockEl.classList.add('used');
+  blockEl.textContent = counter++;
+
+  if (useFree) {
+    let timeLeft = 3; // זמן שימוש 3 שניות
+    blockEl.textContent = timeLeft;
+
+    freeBlockObj.timer = setInterval(() => {
+      timeLeft--;
+      if(timeLeft <= 0){
+        clearInterval(freeBlockObj.timer);
+        blockEl.classList.remove('used');
+        blockEl.classList.add('free');
+        blockEl.textContent = '';
+        showMessage(`בלוק שוחרר בהצלחה!`, "success");
+      } else {
+        blockEl.textContent = timeLeft;
+      }
+    }, 1000);
+
+  } else {
+    let timeLeft = 3; 
+    blockEl.textContent = timeLeft;
+
+    freeBlockObj.timer = setInterval(() => {
+      timeLeft--;
+      if(timeLeft <= 0){
+        clearInterval(freeBlockObj.timer);
+        blockEl.classList.remove('used');
+        blockEl.classList.add('leak');
+        blockEl.textContent = '!';
+        showMessage(`Memory leak! בלוק לא שוחרר`, "error");
+      } else {
+        blockEl.textContent = timeLeft;
+      }
+    }, 1000);
+  }
+}
+
+document.getElementById('mallocFree').addEventListener('click', () => mallocBlock(true));
+document.getElementById('mallocLeak').addEventListener('click', () => mallocBlock(false));
+</script>
+
+</body>
+</html>
